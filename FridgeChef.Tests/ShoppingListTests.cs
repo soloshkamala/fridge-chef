@@ -32,6 +32,10 @@ namespace FridgeChef.Tests
 
             context.Services.AddScoped<ShoppingItemApiService>();
 
+            context.Services.AddSingleton<
+                IShoppingListSignalRService,
+                FakeShoppingListSignalRService>();
+
             return context;
         }
 
@@ -85,6 +89,33 @@ namespace FridgeChef.Tests
                     ShoppingListState.WithData));
 
             Assert.DoesNotContain("shopping-loading", component.Markup);
+        }
+    }
+
+    public class FakeShoppingListSignalRService :
+        IShoppingListSignalRService
+    {
+        private Func<Task>? _shoppingListChanged;
+
+        public event Func<Task>? ShoppingListChanged
+        {
+            add => _shoppingListChanged += value;
+            remove => _shoppingListChanged -= value;
+        }
+
+        public Task NotifyShoppingListChangedAsync()
+        {
+            return _shoppingListChanged?.Invoke() ?? Task.CompletedTask;
+        }
+
+        public Task StartAsync()
+        {
+            return Task.CompletedTask;
+        }
+
+        public Task StopAsync()
+        {
+            return Task.CompletedTask;
         }
     }
 }

@@ -1,4 +1,4 @@
-
+﻿
 using System.Security.Claims;
 using System.Diagnostics;
 using FridgeChef.Api.Observability;
@@ -72,6 +72,9 @@ public static class GetMyProfile
 
                 if (emailExists)
                 {
+                    AuthLogger.UserConflict(logger);
+                    activity?.SetTag("auth.result", "email_conflict");
+
                     return Results.Conflict(
                         "An account with this email already exists.");
                 }
@@ -112,6 +115,9 @@ public static class GetMyProfile
 
                     if (dbUser is null)
                     {
+                        AuthLogger.UserConflict(logger);
+                        activity?.SetTag("auth.result", "email_conflict");
+
                         return Results.Conflict(
                             "An account with this email already exists.");
                     }
@@ -128,16 +134,39 @@ public static class GetMyProfile
                 return Results.Unauthorized();
             }
 
+            var profile = await db.UserProfiles
+                .AsNoTracking()
+                .Where(p => p.UserId == currentUserId.Value)
+                .Select(p => new ProfileDto(
+                    p.Id,
+                    (p.User.FirstName + " " + p.User.LastName).Trim(),
+                    p.User.Email,
+                    db.UserDiets
+                        .Where(ud => ud.UserId == p.UserId)
+                        .Select(ud => ud.Diet.Name)
+                        .ToList(),
+                    string.Join(", ",
+                        db.UserFavoriteProducts
+                            .Where(ufp => ufp.UserId == p.UserId)
+                            .OrderBy(ufp => ufp.ProductId)
+                            .Select(ufp => ufp.Product.Name)
+                            .ToList())
+                ))
+                .FirstOrDefaultAsync();
+
             activity?.SetTag("auth.result", "success");
             activity?.SetStatus(ActivityStatusCode.Ok);
 
-            return Results.Ok(new
-            {
-                UserId = currentUserId.Value,
-                Name = name,
-                Email = dbUser.Email
-            });
+            return Results.Content(
+     profile is null
+         ? "null"
+         : System.Text.Json.JsonSerializer.Serialize(profile),
+     "application/json",
+     System.Text.Encoding.UTF8,
+     StatusCodes.Status200OK);
         })
         .RequireAuthorization("ApiRead");
     }
 }
+
+

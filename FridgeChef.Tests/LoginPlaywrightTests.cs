@@ -31,76 +31,36 @@ public class LoginPlaywrightTests
         await OpenLoginAsync();
 
         await Assertions.Expect(
-            Page.Locator("input[type='email']"))
-            .ToBeVisibleAsync();
-
-        await Assertions.Expect(
-            Page.Locator("input[type='password']"))
+            Page.Locator(".login-brand"))
             .ToBeVisibleAsync();
 
         await Assertions.Expect(
             Page.Locator(".microsoft-login"))
             .ToBeVisibleAsync();
-
-        await Assertions.Expect(
-            Page.Locator(".login-card .btn-primary"))
-            .ToBeVisibleAsync();
     }
 
     [Fact]
-    public async Task LoginPage_EmptyFields_ShowsError()
+    public async Task LoginPage_DoesNotDisplayEmailForm()
     {
         await OpenLoginAsync();
 
-        await Page.Locator(".login-card .btn-primary")
-            .ClickAsync();
+        await Assertions.Expect(
+            Page.Locator(".login-card input[type='email']"))
+            .ToHaveCountAsync(0);
 
         await Assertions.Expect(
-            Page.Locator(".login-card .alert-danger"))
-            .ToContainTextAsync(
-                "Заповніть Email та пароль.");
+            Page.Locator(".login-card input[type='password']"))
+            .ToHaveCountAsync(0);
     }
 
     [Fact]
-    public async Task LoginPage_InvalidCredentials_ShowsError()
+    public async Task LoginPage_DoesNotDisplayRegistrationTabs()
     {
         await OpenLoginAsync();
 
-        await Page.Locator("input[type='email']")
-            .FillAsync("unknown-user@example.com");
-
-        await Page.Locator("input[type='password']")
-            .FillAsync("InvalidTestPassword123!");
-
-        await Page.Locator(".login-card .btn-primary")
-            .ClickAsync();
-
         await Assertions.Expect(
-            Page.Locator(".login-card .alert-danger"))
-            .ToContainTextAsync(
-                "Неправильний Email або пароль.");
-    }
-
-    [Fact]
-    public async Task LoginPage_SwitchToRegistration()
-    {
-        await OpenLoginAsync();
-
-        await Page.Locator(".login-tabs button")
-            .Nth(1)
-            .ClickAsync();
-
-        await Assertions.Expect(
-            Page.Locator(".login-card input"))
-            .ToHaveCountAsync(3);
-
-        await Page.Locator(".login-tabs button")
-            .Nth(0)
-            .ClickAsync();
-
-        await Assertions.Expect(
-            Page.Locator(".login-card input"))
-            .ToHaveCountAsync(2);
+            Page.Locator(".login-tabs"))
+            .ToHaveCountAsync(0);
     }
 
     [Fact]
@@ -116,41 +76,38 @@ public class LoginPlaywrightTests
     }
 
     [Fact]
-    public async Task LoginPage_ValidCredentials_RedirectsToProfile()
+    public async Task AnonymousUser_CannotAccessProfile()
     {
-        var email = $"login-{Guid.NewGuid():N}@example.com";
-        const string password = "TestPassword123!";
-
-        using var client = new HttpClient();
-
-        var registration = await client.PostAsJsonAsync(
-            "http://localhost:5039/api/users",
-            new
+        await Context.RouteAsync(
+            "**/Microsoft.Authentication.WebAssembly.Msal/AuthenticationService.js",
+            async route =>
             {
-                Email = email,
-                Password = password,
-                DisplayName = "Login Test User"
+                await route.FulfillAsync(new RouteFulfillOptions
+                {
+                    Status = 200,
+                    ContentType = "application/javascript",
+                    Body = """
+                    window.AuthenticationService = {
+                        init: async function () {},
+                        getUser: async function () {
+                            return null;
+                        },
+                        signIn: async function () {
+                            return { status: "redirect" };
+                        }
+                    };
+                    """
+                });
             });
 
-        Assert.Equal(
-            System.Net.HttpStatusCode.Created,
-            registration.StatusCode);
-
-        await OpenLoginAsync();
-
-        await Page.Locator("input[type='email']")
-            .FillAsync(email);
-
-        await Page.Locator("input[type='password']")
-            .FillAsync(password);
-
-        await Page.Locator(".login-card .btn-primary")
-            .ClickAsync();
+        await Page.GotoAsync(
+            "http://localhost:5050/profile");
 
         await Assertions.Expect(Page)
             .ToHaveURLAsync(
                 new System.Text.RegularExpressions.Regex(
-                    @"/profile/?$"));
+                    @"/authentication/login(?:\?|$)"),
+                new() { Timeout = 30000 });
     }
 
     [Fact]
