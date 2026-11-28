@@ -1,5 +1,7 @@
 ﻿
 using System.Security.Claims;
+using System.Diagnostics;
+using FridgeChef.Api.Observability;
 using FridgeChef.Api.Data;
 using FridgeChef.Api.Data.Entities;
 using FridgeChef.Api.Services;
@@ -16,8 +18,15 @@ public static class GetMyProfile
         return group.MapGet("/me", async (
             ClaimsPrincipal user,
             FridgeChefDbContext db,
-            CurrentUserService currentUser) =>
+            CurrentUserService currentUser, ILoggerFactory loggerFactory) =>
         {
+            var logger = loggerFactory.CreateLogger("FridgeChef.Auth.Profile");
+
+            using var activity =
+                AuthTelemetry.ActivitySource.StartActivity("Auth.GetMyProfile");
+
+            activity?.SetTag("auth.method", "microsoft");
+
             var oid = user.FindFirst("oid")?.Value
                 ?? user.FindFirst(
                     "http://schemas.microsoft.com/identity/claims/objectidentifier")?.Value;
@@ -29,6 +38,8 @@ public static class GetMyProfile
             if (string.IsNullOrWhiteSpace(oid) ||
                 string.IsNullOrWhiteSpace(tid))
             {
+                AuthLogger.MissingClaims(logger);
+                activity?.SetTag("auth.result", "identity_unavailable");
                 return Results.Unauthorized();
             }
 
@@ -61,6 +72,9 @@ public static class GetMyProfile
 
                 if (emailExists)
                 {
+                    AuthLogger.UserConflict(logger);
+                    activity?.SetTag("auth.result", "email_conflict");
+
                     return Results.Conflict(
                         "An account with this email already exists.");
                 }
@@ -84,6 +98,10 @@ public static class GetMyProfile
                 try
                 {
                     await db.SaveChangesAsync();
+
+                    AuthLogger.UserCreated(logger);
+
+                    activity?.SetTag("auth.provisioned", true);
                 }
                 catch (DbUpdateException ex)
                     when (ex.InnerException is PostgresException pg &&
@@ -97,6 +115,9 @@ public static class GetMyProfile
 
                     if (dbUser is null)
                     {
+                        AuthLogger.UserConflict(logger);
+                        activity?.SetTag("auth.result", "email_conflict");
+
                         return Results.Conflict(
                             "An account with this email already exists.");
                     }
@@ -108,6 +129,8 @@ public static class GetMyProfile
 
             if (currentUserId is null)
             {
+                AuthLogger.MissingClaims(logger);
+                activity?.SetTag("auth.result", "identity_unavailable");
                 return Results.Unauthorized();
             }
 
@@ -131,6 +154,9 @@ public static class GetMyProfile
                 ))
                 .FirstOrDefaultAsync();
 
+            activity?.SetTag("auth.result", "success");
+            activity?.SetStatus(ActivityStatusCode.Ok);
+
             return Results.Content(
      profile is null
          ? "null"
@@ -142,3 +168,5 @@ public static class GetMyProfile
         .RequireAuthorization("ApiRead");
     }
 }
+
+

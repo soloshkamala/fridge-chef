@@ -1,4 +1,4 @@
-﻿
+
 using FridgeChef.Api.Data;
 using FridgeChef.Api.Data.Entities;
 using FridgeChef.Api.Hubs;
@@ -163,11 +163,11 @@ public class ProfileHubTests : IAsyncLifetime
 
         await connection.InvokeAsync("JoinProfile");
 
-        
+
         await connection.StopAsync();
         await connection.StartAsync();
 
-        
+
         await connection.InvokeAsync("JoinProfile");
 
         var hubContext = factory.Services
@@ -202,4 +202,3 @@ public class ProfileHubTests : IAsyncLifetime
             .Build();
     }
 }
-

@@ -1,4 +1,4 @@
-﻿
+
 using Microsoft.Playwright;
 using Microsoft.Playwright.Xunit;
 using Xunit;
@@ -6,6 +6,7 @@ using FridgeChef.Tests.Helpers;
 
 namespace FridgeChef.Tests;
 
+[Collection("Playwright E2E")]
 public class FridgePlaywrightTests
     : PageTest, IClassFixture<FridgePlaywrightFixture>
 {

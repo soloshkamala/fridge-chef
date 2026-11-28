@@ -92,7 +92,7 @@ public class ProfileApiTests : IAsyncLifetime
 
         await db.SaveChangesAsync();
 
-       
+
         var savedUser = await db.Users
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.Email == TestEmail);

@@ -1,6 +1,7 @@
-
-using System.Security.Claims;
+﻿using System.Security.Claims;
+using System.Diagnostics;
 using FridgeChef.Api.Features.Users;
+using FridgeChef.Api.Observability;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -15,11 +16,23 @@ public static class Login
         LoginRequest request,
         HttpContext context,
         UserStore store,
-        UserPasswordService passwords)
+        UserPasswordService passwords,
+        ILoggerFactory loggerFactory)
     {
+        var logger = loggerFactory.CreateLogger("FridgeChef.Auth.Login");
+
+        using var activity =
+            AuthTelemetry.ActivitySource.StartActivity("Auth.Login");
+
+        activity?.SetTag("auth.method", "password");
+
         if (string.IsNullOrWhiteSpace(request.Email) ||
             string.IsNullOrWhiteSpace(request.Password))
         {
+            AuthLogger.LoginFailed(logger);
+
+            activity?.SetTag("auth.result", "validation_failed");
+
             return TypedResults.Problem(
                 statusCode: 400,
                 title: "Validation failed",
@@ -31,6 +44,10 @@ public static class Login
         if (user is null ||
             !passwords.Verify(user, request.Password))
         {
+            AuthLogger.LoginFailed(logger);
+
+            activity?.SetTag("auth.result", "invalid_credentials");
+
             return TypedResults.Problem(
                 statusCode: 401,
                 title: "Invalid email or password");
@@ -52,6 +69,11 @@ public static class Login
         await context.SignInAsync(
             CookieAuthenticationDefaults.AuthenticationScheme,
             principal);
+
+        AuthLogger.LoginSucceeded(logger);
+
+        activity?.SetTag("auth.result", "success");
+        activity?.SetStatus(ActivityStatusCode.Ok);
 
         return TypedResults.Ok(
             new AuthResponse(

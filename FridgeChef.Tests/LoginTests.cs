@@ -65,124 +65,6 @@ public class LoginTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
-    public void LoginPage_ShowsLoginForm()
-    {
-        var page = Render<Login>();
-
-        Assert.Contains(
-            "Електронна пошта",
-            page.Markup
-        );
-
-        Assert.Contains(
-            "Пароль",
-            page.Markup
-        );
-
-        Assert.NotNull(page.Find("input[type='email']"));
-        Assert.NotNull(page.Find("input[type='password']"));
-
-        Assert.Equal(
-            "Увійти",
-            page.Find("button.btn-primary").TextContent.Trim()
-        );
-
-        Assert.Equal(
-            "/authentication/login",
-            page.Find("a.microsoft-login").GetAttribute("href")
-        );
-    }
-
-    [Fact]
-    public void LoginForm_ShowsErrors_WhenFieldsAreEmpty()
-    {
-        var page = Render<Login>();
-
-        page.Find("button.btn-primary").Click();
-
-        page.WaitForAssertion(() =>
-        {
-            Assert.Contains(
-                "Заповніть Email та пароль.",
-                page.Find(".alert-danger").TextContent
-            );
-        });
-    }
-
-    [Fact]
-    public async Task LoginPage_ShowsLoadingState()
-    {
-        var pendingResponse =
-            new TaskCompletionSource<HttpResponseMessage>(
-                TaskCreationOptions.RunContinuationsAsynchronously
-            );
-
-        ConfigureHttpClient(
-            new FakeHttpMessageHandler(
-                () => pendingResponse.Task
-            )
-        );
-
-        var page = Render<Login>();
-
-        page.Find("input[type='email']")
-            .Change("student@example.com");
-
-        page.Find("input[type='password']")
-            .Change("password123");
-
-        var clickTask = page.Find("button.btn-primary")
-            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
-
-        try
-        {
-            page.WaitForAssertion(() =>
-            {
-                var button = page.Find("button.btn-primary");
-
-                Assert.True(button.HasAttribute("disabled"));
-
-                Assert.Contains(
-                    "Виконується вхід...",
-                    button.TextContent
-                );
-            });
-        }
-        finally
-        {
-            pendingResponse.TrySetResult(
-                new HttpResponseMessage(HttpStatusCode.Unauthorized)
-            );
-
-            await clickTask;
-        }
-    }
-
-    [Fact]
-    public void LoginPage_ShowsErrorState()
-    {
-        MockLoginResponse(HttpStatusCode.Unauthorized);
-
-        var page = Render<Login>();
-
-        page.Find("input[type='email']")
-            .Change("student@example.com");
-
-        page.Find("input[type='password']")
-            .Change("wrongpassword");
-
-        page.Find("button.btn-primary").Click();
-
-        page.WaitForAssertion(() =>
-        {
-            Assert.Contains(
-                "Неправильний Email або пароль.",
-                page.Find(".alert-danger").TextContent
-            );
-        });
-    }
-
-    [Fact]
     public void LoginPage_SetsSuccessState()
     {
         var authState =
@@ -263,82 +145,65 @@ public class LoginTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
-    public void LoginPage_NavigatesToProfileAfterValidSubmit()
+    public void LoginPage_ShowsBrand()
     {
-        MockLoginResponse(HttpStatusCode.OK);
-
-        var authState =
-            Services.GetRequiredService<AuthStateService>();
-
-        var navigation =
-            Services.GetRequiredService<NavigationManager>();
-
         var page = Render<Login>();
 
-        page.Find("input[type='email']")
-            .Change("student@example.com");
-
-        page.Find("input[type='password']")
-            .Change("password123");
-
-        page.Find("button.btn-primary").Click();
-
-        page.WaitForAssertion(() =>
-        {
-            Assert.Equal(
-                "student@example.com",
-                authState.UserEmail
-            );
-
-            Assert.True(authState.IsAuthenticated);
-
-            Assert.EndsWith(
-                "/profile",
-                navigation.Uri
-            );
-        });
+        Assert.Equal(
+            "FridgeChef.",
+            page.Find(".login-brand").TextContent.Trim()
+        );
     }
 
     [Fact]
-    public void LoginPage_ShowsErrorAfterInvalidSubmit()
+    public void LoginPage_ShowsMicrosoftButton()
     {
-        MockLoginResponse(HttpStatusCode.Unauthorized);
-
-        var authState =
-            Services.GetRequiredService<AuthStateService>();
-
-        var navigation =
-            Services.GetRequiredService<NavigationManager>();
-
         var page = Render<Login>();
 
-        page.Find("input[type='email']")
-            .Change("student@example.com");
+        Assert.Single(
+            page.FindAll("a.microsoft-login")
+        );
+    }
 
-        page.Find("input[type='password']")
-            .Change("wrongpassword");
+    [Fact]
+    public void LoginPage_MicrosoftButton_HasCorrectRoute()
+    {
+        var page = Render<Login>();
 
-        page.Find("button.btn-primary").Click();
+        Assert.Equal(
+            "/authentication/login",
+            page.Find("a.microsoft-login").GetAttribute("href")
+        );
+    }
 
-        page.WaitForAssertion(() =>
-        {
-            Assert.Contains(
-                "Неправильний Email або пароль.",
-                page.Find(".alert-danger").TextContent
-            );
+    [Fact]
+    public void LoginPage_DoesNotShowEmailInput()
+    {
+        var page = Render<Login>();
 
-            Assert.False(authState.IsAuthenticated);
-            Assert.Null(authState.UserEmail);
+        Assert.Empty(
+            page.FindAll("input[type='email']")
+        );
+    }
 
-            Assert.False(
-                navigation.Uri.EndsWith("/profile")
-            );
+    [Fact]
+    public void LoginPage_DoesNotShowPasswordInput()
+    {
+        var page = Render<Login>();
 
-            Assert.False(
-                page.Find("button.btn-primary")
-                    .HasAttribute("disabled")
-            );
-        });
+        Assert.Empty(
+            page.FindAll("input[type='password']")
+        );
+    }
+
+    [Fact]
+    public void LoginPage_DoesNotShowRegistrationForm()
+    {
+        var page = Render<Login>();
+
+        Assert.Empty(page.FindAll(".login-tabs"));
+        Assert.Empty(page.FindAll(".login-card form"));
+        Assert.Empty(page.FindAll(".login-card button.btn-primary"));
     }
 
     private void MockLoginResponse(HttpStatusCode statusCode)
