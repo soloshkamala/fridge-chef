@@ -169,6 +169,8 @@ Verify the authorization requirements of each legacy route before using it in a 
 
 FridgeChef uses PostgreSQL as its relational database and Entity Framework Core (EF Core) for data access, relationship management, and database migrations.
 
+The `/kbzhv` calculator reads and saves only the authenticated user's age, height, and weight through `GET` and `PUT /api/nutrition-profile/me`. These measurements use the existing `NutritionProfiles` table. Gender, activity level, and goal remain form inputs and are not persisted.
+
 The database consists of interconnected tables organized into the following functional groups:
 
 - **User management:** `Users`, `UserProfiles`, `NutritionProfiles`, `Diets`, and `UserDiets` store user information, nutritional profiles, and dietary preferences.

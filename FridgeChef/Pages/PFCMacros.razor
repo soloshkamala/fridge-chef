@@ -1,6 +1,9 @@
 @using Microsoft.AspNetCore.Authorization
+@using FridgeChef.Models
+@using FridgeChef.Services
 @attribute [Authorize]
 @page "/kbzhv"
+@inject NutritionProfileService NutritionProfiles
 
 <PageTitle>Калькулятор КБЖВ | FridgeChef</PageTitle>
 
@@ -52,6 +55,10 @@
                     <div class="calculator-card">
                         <h2>Калькулятор КБЖВ</h2>
                         <p class="card-description">Введи свої дані, щоб розрахувати добову норму</p>
+                        @if (!string.IsNullOrWhiteSpace(ProfileNotice))
+                        {
+                            <p class="profile-notice" role="status">@ProfileNotice</p>
+                        }
 
                         <div class="form-fields">
                             <div class="field">
@@ -120,7 +127,7 @@
                 case CalculatorState.Loading:
                     <div class="calculator-card loading-card">
                         <h2>Калькулятор КБЖВ</h2>
-                        <p class="loading-message"><span class="loading-dot"></span> Аналізуємо твої параметри...</p>
+                        <p class="loading-message"><span class="loading-dot"></span> @LoadingMessage</p>
                         <div class="skeleton-list" aria-label="Завантаження результату">
                             <div class="skeleton skeleton-short"></div>
                             <div class="skeleton"></div>
@@ -144,6 +151,10 @@
 
                 case CalculatorState.Ready:
                     <div class="calculator-card result-card">
+                        @if (!string.IsNullOrWhiteSpace(ProfileNotice))
+                        {
+                            <p class="profile-notice" role="status">@ProfileNotice</p>
+                        }
                         <div class="card-heading">
                             <h2>Калькулятор КБЖВ</h2>
                             <button class="text-button" type="button" @onclick="EditDetails">Редагувати</button>
@@ -186,14 +197,19 @@
 </div>
 
 @code {
-    private CalculatorState CurrentState { get; set; } = CalculatorState.Empty;
+    private CalculatorState CurrentState { get; set; } = CalculatorState.Loading;
     private string Gender { get; set; } = string.Empty;
     private int? Age { get; set; }
-    private int? Height { get; set; }
-    private int? Weight { get; set; }
+    private decimal? Height { get; set; }
+    private decimal? Weight { get; set; }
     private string Activity { get; set; } = string.Empty;
     private string Goal { get; set; } = string.Empty;
     private string ErrorMessage { get; set; } = string.Empty;
+    private string ProfileNotice { get; set; } = string.Empty;
+    private bool IsCalculating { get; set; }
+    private string LoadingMessage => IsCalculating
+        ? "Аналізуємо твої параметри..."
+        : "Завантажуємо збережені параметри...";
 
     private int DailyCalories { get; set; }
     private int Protein { get; set; }
@@ -215,6 +231,45 @@
         Loading,
         Error,
         Ready
+    }
+
+    protected override Task OnInitializedAsync() => LoadSavedProfileAsync();
+
+    private async Task LoadSavedProfileAsync()
+    {
+        CurrentState = CalculatorState.Loading;
+        ErrorMessage = string.Empty;
+        ProfileNotice = string.Empty;
+
+        try
+        {
+            var profile = await NutritionProfiles.GetMineAsync();
+            if (profile is not null)
+            {
+                Age = profile.Age;
+                Height = profile.Height;
+                Weight = profile.Weight;
+            }
+
+            CurrentState = CalculatorState.Empty;
+        }
+        catch (HttpRequestException)
+        {
+            ShowEmptyFormAfterLoadFailure();
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            ShowEmptyFormAfterLoadFailure();
+        }
+    }
+
+    private void ShowEmptyFormAfterLoadFailure()
+    {
+        Age = null;
+        Height = null;
+        Weight = null;
+        ProfileNotice = "Не вдалося завантажити збережені параметри. Введи їх вручну; розрахунок залишиться доступним.";
+        CurrentState = CalculatorState.Empty;
     }
 
     private RenderFragment MacroRow(string label, int grams, int caloriesPerGram, string color) => @<div class="macro-row">
@@ -245,11 +300,29 @@
         }
 
         CurrentState = CalculatorState.Loading;
-        await Task.Delay(500);
+        IsCalculating = true;
+        ProfileNotice = string.Empty;
 
-        var weight = Weight.Value;
+        try
+        {
+            var saved = await NutritionProfiles.SaveMineAsync(
+                new NutritionProfile(Age.Value, Height.Value, Weight.Value));
+            Age = saved.Age;
+            Height = saved.Height;
+            Weight = saved.Weight;
+        }
+        catch (HttpRequestException)
+        {
+            ProfileNotice = "Розрахунок виконано, але параметри не збережено. Перевір з’єднання з API, щоб зберегти їх.";
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            ProfileNotice = "Розрахунок виконано, але сервер повернув некоректну відповідь і параметри не збережено.";
+        }
+
+        var weight = (double)Weight.Value;
         var age = Age.Value;
-        var height = Height.Value;
+        var height = (double)Height.Value;
         var bmr = 10d * weight + 6.25d * height - 5d * age + (Gender == "Жінка" ? -161 : 5);
 
         var activityMultiplier = Activity switch
@@ -273,11 +346,13 @@
         Fat = (int)Math.Round(weight * 0.9);
         Carbs = Math.Max(0, (int)Math.Round((DailyCalories - Protein * 4d - Fat * 9d) / 4d));
         CurrentState = CalculatorState.Ready;
+        IsCalculating = false;
     }
 
     private void ReturnToForm()
     {
         ErrorMessage = string.Empty;
+        ProfileNotice = string.Empty;
         CurrentState = CalculatorState.Empty;
     }
 

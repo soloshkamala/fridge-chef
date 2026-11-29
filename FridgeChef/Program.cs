@@ -98,6 +98,7 @@ builder.Services.AddScoped<RecipesApiService>();
 builder.Services.AddScoped<ShoppingItemApiService>();
 builder.Services.AddScoped<ProfileService>();
 builder.Services.AddScoped<ProfileApiService>();
+builder.Services.AddScoped<NutritionProfileService>();
 
 // =====================================
 // SIGNALR SERVICES
