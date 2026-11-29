@@ -9,6 +9,7 @@ using FridgeChef.Api.Features.Profiles;
 using FridgeChef.Api.Features.Recipes;
 using FridgeChef.Api.Features.ShoppingItems;
 using FridgeChef.Api.Features.Users;
+using FridgeChef.Api.Features.NutritionProfiles;
 using FridgeChef.Api.Middleware;
 using FridgeChef.Api.Data;
 using FridgeChef.Api.Hubs;
@@ -233,6 +234,7 @@ if (app.Environment.IsDevelopment())
 
 // FRIDGE
 app.MapFridgeItemsEndpoints();
+app.MapNutritionProfileEndpoints();
 
 // PRODUCTS
 app.MapProductsEndpoints();
@@ -295,4 +297,3 @@ app.MapHub<ProfileHub>("/hubs/profile");
 app.Run();
 
 public partial class Program { }
-
