@@ -89,5 +89,11 @@
 	<data name="ProfileLoadError" xml:space="preserve">
   <value>Не вдалося завантажити дані профілю та збережені рецепти.</value>
 </data>
+	<data name="ProfileSavedSuccessfully" xml:space="preserve">
+  <value>Профіль успішно збережено.</value>
+</data>
+	<data name="EditSettings" xml:space="preserve">
+  <value>Редагувати налаштування</value>
+</data>
 
 </root>
