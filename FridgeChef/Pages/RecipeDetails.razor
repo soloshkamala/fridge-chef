@@ -1,4 +1,4 @@
-﻿@page "/recipes/{Id:int}"
+@page "/recipes/{Id:int}"
 
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.Extensions.Localization
@@ -37,7 +37,7 @@
     {
         <MudButton Variant="Variant.Text"
                    OnClick="GoBack">
-            ← @L["BackToFridge"]
+            ← @(L[FromProfile ? "BackToProfile" : "BackToFridge"])
         </MudButton>
 
         <div class="recipe-header">
@@ -256,6 +256,12 @@
     [Parameter]
     public int Id { get; set; }
 
+    [Microsoft.AspNetCore.Components.SupplyParameterFromQuery(Name = "from")]
+    public string? From { get; set; }
+
+    private bool FromProfile =>
+        string.Equals(From, "profile", StringComparison.OrdinalIgnoreCase);
+
     private RecipeResponse? recipe;
     private bool isLoading = true;
     private bool isSaved;
@@ -361,6 +367,6 @@
 
     private void GoBack()
     {
-        Navigation.NavigateTo("/fridge");
+        Navigation.NavigateTo(FromProfile ? "/profile" : "/fridge");
     }
 }
