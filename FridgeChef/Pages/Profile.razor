@@ -1,4 +1,5 @@
-﻿@using Microsoft.AspNetCore.Authorization
+﻿
+@using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @attribute [Authorize]
 @page "/profile"
@@ -115,115 +116,136 @@
         <MudPaper Class="pa-5 mt-6 profile-panel"
                   Elevation="0">
 
-            <MudText Typo="Typo.h6" Class="mb-4" Style="font-weight: 700;">
+            <MudText Typo="Typo.h6"
+                     Class="mb-4"
+                     Style="font-weight: 700;">
                 @L["ProfileSettings"]
             </MudText>
 
-            <EditForm Model="_form" OnValidSubmit="Save">
-                <DataAnnotationsValidator />
-                <ValidationSummary />
-
-                <MudGrid Spacing="3">
-
-                    <MudItem xs="12" md="6">
-                        <MudTextField T="string"
-                                      id="profile-name"
-                                      @bind-Value="_form.Name"
-                                      For="@(() => _form.Name)"
-                                      Label="@L["Name"].Value"
-                                      Variant="Variant.Outlined"
-                                      Immediate="true"
-                                      FullWidth="true" />
-                    </MudItem>
-
-                    <MudItem xs="12" md="6">
-                        <MudTextField T="string"
-                                      id="profile-email"
-                                      @bind-Value="_form.Email"
-                                      For="@(() => _form.Email)"
-                                      Label="Email"
-                                      Variant="Variant.Outlined"
-                                      Immediate="true"
-                                      FullWidth="true" />
-                    </MudItem>
-
-                    <MudItem xs="12" md="6">
-                        <div class="profile-field">
-                            <label class="profile-field-label">
-                                @L["DietaryRestrictions"]
-                            </label>
-
-                            <div class="profile-checkboxes">
-                                <label>
-                                    <input type="checkbox"
-                                           checked="@HasDiet("Без глютену")"
-                                           @onchange="OnGlutenChanged" />
-                                    @L["GlutenFree"]
-                                </label>
-
-                                <label>
-                                    <input type="checkbox"
-                                           checked="@HasDiet("Без лактози")"
-                                           @onchange="OnLactoseChanged" />
-                                    @L["LactoseFree"]
-                                </label>
-                            </div>
-                        </div>
-                    </MudItem>
-
-                    <MudItem xs="12" md="6">
-                        <div class="profile-field">
-                            <label for="favorite-ingredients"
-                                   class="profile-field-label">
-                                @L["FavoriteIngredients"]
-                            </label>
-
-                            <InputText id="favorite-ingredients"
-                                       class="profile-input"
-                                       @bind-Value="_form.FavoriteIngredients" />
-                        </div>
-                    </MudItem>
-
-                </MudGrid>
-
-                @if (!string.IsNullOrWhiteSpace(_saveError))
-                {
-                    <MudAlert Severity="Severity.Error" Class="mt-4">
-                        @_saveError
-                    </MudAlert>
-                }
-
+            @if (_isSettingsCollapsed)
+            {
                 @if (!string.IsNullOrWhiteSpace(_saveSuccess))
                 {
-                    <MudAlert Severity="Severity.Success" Class="mt-4">
+                    <MudAlert Severity="Severity.Success" Class="mt-2">
                         @_saveSuccess
                     </MudAlert>
                 }
 
-                <div class="d-flex align-center flex-wrap mt-5"
-                     style="gap:12px;">
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Primary"
+                           Class="mt-4"
+                           OnClick="EditSettings">
+                    @L["EditSettings"]
+                </MudButton>
+            }
+            else
+            {
+                <EditForm Model="_form" OnValidSubmit="Save">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
 
-                    <MudButton ButtonType="ButtonType.Submit"
-                               Variant="Variant.Filled"
-                               Class="profile-save-button"
-                               Disabled="_isSaving">
-                        @if (_isSaving)
-                        {
-                            <MudProgressCircular Size="Size.Small"
-                                                 Indeterminate="true"
-                                                 Class="mr-2" />
-                        }
-                        @L["SaveChanges"]
-                    </MudButton>
+                    <MudGrid Spacing="3">
 
-                    <MudButton ButtonType="ButtonType.Button"
-                               Variant="Variant.Text"
-                               Color="Color.Default"
-                               Disabled="true">
-                        @L["Logout"]
-                    </MudButton>
-                </div>
-            </EditForm>
+                        <MudItem xs="12" md="6">
+                            <MudTextField T="string"
+                                          id="profile-name"
+                                          @bind-Value="_form.Name"
+                                          For="@(() => _form.Name)"
+                                          Label="@L["Name"].Value"
+                                          Variant="Variant.Outlined"
+                                          Immediate="true"
+                                          FullWidth="true" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <MudTextField T="string"
+                                          id="profile-email"
+                                          @bind-Value="_form.Email"
+                                          For="@(() => _form.Email)"
+                                          Label="Email"
+                                          Variant="Variant.Outlined"
+                                          Immediate="true"
+                                          FullWidth="true" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <div class="profile-field">
+                                <label class="profile-field-label">
+                                    @L["DietaryRestrictions"]
+                                </label>
+
+                                <div class="profile-checkboxes">
+                                    <label>
+                                        <input type="checkbox"
+                                               checked="@HasDiet("Без глютену")"
+                                               @onchange="OnGlutenChanged" />
+                                        @L["GlutenFree"]
+                                    </label>
+
+                                    <label>
+                                        <input type="checkbox"
+                                               checked="@HasDiet("Без лактози")"
+                                               @onchange="OnLactoseChanged" />
+                                        @L["LactoseFree"]
+                                    </label>
+                                </div>
+                            </div>
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <div class="profile-field">
+                                <label for="favorite-ingredients"
+                                       class="profile-field-label">
+                                    @L["FavoriteIngredients"]
+                                </label>
+
+                                <InputText id="favorite-ingredients"
+                                           class="profile-input"
+                                           @bind-Value="_form.FavoriteIngredients" />
+                            </div>
+                        </MudItem>
+
+                    </MudGrid>
+
+                    @if (!string.IsNullOrWhiteSpace(_saveError))
+                    {
+                        <MudAlert Severity="Severity.Error" Class="mt-4">
+                            @_saveError
+                        </MudAlert>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(_saveSuccess))
+                    {
+                        <MudAlert Severity="Severity.Success" Class="mt-4">
+                            @_saveSuccess
+                        </MudAlert>
+                    }
+
+                    <div class="d-flex align-center flex-wrap mt-5"
+                         style="gap:12px;">
+
+                        <MudButton ButtonType="ButtonType.Submit"
+                                   Variant="Variant.Filled"
+                                   Class="profile-save-button"
+                                   Disabled="_isSaving">
+                            @if (_isSaving)
+                            {
+                                <MudProgressCircular Size="Size.Small"
+                                                     Indeterminate="true"
+                                                     Class="mr-2" />
+                            }
+                            @L["SaveChanges"]
+                        </MudButton>
+
+                        <MudButton ButtonType="ButtonType.Button"
+                                   Variant="Variant.Text"
+                                   Color="Color.Default"
+                                   Disabled="true">
+                            @L["Logout"]
+                        </MudButton>
+                    </div>
+                </EditForm>
+            }
         </MudPaper>
     }
 </MudContainer>
@@ -305,10 +327,14 @@
 </style>
 
 @code {
+    private const string SettingsCollapsedKey = "profile-settings-collapsed";
+
     private ProfileForm _form = new();
     private string? _selectedRecipeId;
 
     private bool _isSaving;
+    private bool _isSettingsCollapsed;
+
     private string? _saveError;
     private string? _saveSuccess;
 
@@ -323,6 +349,12 @@
 
         if (Store.State == ProfileViewState.Error)
             return;
+
+        var savedCollapsedState = await JS.InvokeAsync<string?>(
+            "localStorage.getItem",
+            SettingsCollapsedKey);
+
+        _isSettingsCollapsed = savedCollapsedState == "true";
 
         var authState = await AuthProvider.GetAuthenticationStateAsync();
         var principal = authState.User;
@@ -410,6 +442,7 @@
     {
         _saveError = null;
         _saveSuccess = null;
+
         return LoadProfileAsync();
     }
 
@@ -442,7 +475,22 @@
 
     private void HandleRecipeSelected(string recipeId)
     {
-        _selectedRecipeId = recipeId;
+        if (int.TryParse(recipeId, out var id))
+        {
+            Navigation.NavigateTo($"/recipes/{id}");
+        }
+    }
+
+    private async Task EditSettings()
+    {
+        _isSettingsCollapsed = false;
+        _saveSuccess = null;
+        _saveError = null;
+
+        await JS.InvokeVoidAsync(
+            "localStorage.setItem",
+            SettingsCollapsedKey,
+            "false");
     }
 
     private async Task Save()
@@ -456,11 +504,19 @@
             await Store.SaveProfileAsync(_form);
             await Store.SaveSettingsAsync(JS, _form);
 
-            _saveSuccess = "Профіль успішно збережено.";
+            await JS.InvokeVoidAsync(
+                "localStorage.setItem",
+                SettingsCollapsedKey,
+                "true");
+
+            _saveSuccess = L["ProfileSavedSuccessfully"];
+            _isSettingsCollapsed = true;
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Could not save profile: {ex.Message}");
+            Console.WriteLine(
+                $"Could not save profile: {ex.Message}");
+
             _saveError = "Не вдалося зберегти профіль. Спробуйте ще раз.";
         }
         finally
