@@ -1,4 +1,4 @@
-﻿
+
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
@@ -128,7 +128,11 @@ public class ShoppingListE2ETests : IAsyncLifetime
         startInfo.ArgumentList.Add("run");
         startInfo.ArgumentList.Add("--no-build");
         startInfo.ArgumentList.Add("--configuration");
+        #if DEBUG
+        startInfo.ArgumentList.Add("Debug");
+#else
         startInfo.ArgumentList.Add("Release");
+#endif
         startInfo.ArgumentList.Add("--no-launch-profile");
         startInfo.ArgumentList.Add("--urls");
         startInfo.ArgumentList.Add(apiUrl);
@@ -171,7 +175,10 @@ public class ShoppingListE2ETests : IAsyncLifetime
             if (!apiProcess.HasExited)
             {
                 apiProcess.Kill(entireProcessTree: true);
-                await apiProcess.WaitForExitAsync();
+                using var shutdownTimeout =
+                    new CancellationTokenSource(TimeSpan.FromSeconds(10));
+
+                await apiProcess.WaitForExitAsync(shutdownTimeout.Token);
             }
 
             apiProcess.Dispose();
@@ -304,33 +311,54 @@ public class ShoppingListE2ETests : IAsyncLifetime
             "X-Test-User",
             "user1");
 
-        for (var attempt = 0; attempt < 30; attempt++)
+        string lastError = "No response received.";
+
+        var timer = Stopwatch.StartNew();
+
+        while (timer.Elapsed < TimeSpan.FromSeconds(30))
         {
             if (apiProcess!.HasExited)
             {
                 throw new InvalidOperationException(
-                    $"API process exited with code {apiProcess.ExitCode}." + Environment.NewLine + string.Join(Environment.NewLine, apiOutput));
+                    $"API process exited with code {apiProcess.ExitCode}."
+                    + Environment.NewLine
+                    + string.Join(Environment.NewLine, apiOutput));
             }
 
             try
             {
-                var response = await readinessClient.GetAsync(
+                using var response = await readinessClient.GetAsync(
                     "/api/shopping-items/");
 
                 if (response.StatusCode == HttpStatusCode.OK)
+                {
                     return;
+                }
+
+                lastError =
+                    $"HTTP {(int)response.StatusCode} "
+                    + $"{response.StatusCode}: "
+                    + await response.Content.ReadAsStringAsync();
             }
-            catch (HttpRequestException)
+            catch (HttpRequestException ex)
             {
+                lastError = ex.Message;
             }
-            catch (TaskCanceledException)
+            catch (TaskCanceledException ex)
             {
+                lastError = ex.Message;
             }
 
             await Task.Delay(1000);
         }
 
         throw new TimeoutException(
-            "The API did not become ready within 30 seconds.");
+            "The API did not become ready within 30 seconds."
+            + Environment.NewLine
+            + "Last response: " + lastError
+            + Environment.NewLine
+            + "API output:"
+            + Environment.NewLine
+            + string.Join(Environment.NewLine, apiOutput));
     }
 }

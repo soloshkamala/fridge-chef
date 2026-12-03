@@ -1,4 +1,4 @@
-﻿
+
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @attribute [Authorize]
@@ -110,6 +110,44 @@
         else
         {
             <SavedRecipes Recipes="Store.SavedRecipes"
+                          OnRecipeSelected="HandleRecipeSelected" />
+        }
+
+        <MudText Typo="Typo.h6" Class="mt-6 mb-3"
+                 Style="font-weight: 700;">
+            @L["FavoriteCatalogs"]
+        </MudText>
+
+        @if (_favoriteRecipesLoadError)
+        {
+            <MudAlert Severity="Severity.Error">
+                @L["FavoriteRecipesLoadError"]
+            </MudAlert>
+        }
+        else if (Store.FavoriteRecipes.Count == 0)
+        {
+            <MudPaper Class="pa-8 text-center profile-panel"
+                      Elevation="0"
+                      data-testid="empty-favorites">
+
+                <MudIcon Icon="@Icons.Material.Outlined.FavoriteBorder"
+                         Size="Size.Large"
+                         Color="Color.Warning" />
+
+                <MudText Typo="Typo.subtitle1" Class="mt-3">
+                    @L["NoFavoriteRecipes"]
+                </MudText>
+
+                <MudText Typo="Typo.caption"
+                         Color="Color.Secondary">
+                    @L["AddFavoriteRecipesHint"]
+                </MudText>
+
+            </MudPaper>
+        }
+        else
+        {
+            <SavedRecipes Recipes="Store.FavoriteRecipes"
                           OnRecipeSelected="HandleRecipeSelected" />
         }
 
@@ -333,6 +371,7 @@
     private string? _selectedRecipeId;
 
     private bool _isSaving;
+    private bool _favoriteRecipesLoadError;
     private bool _isSettingsCollapsed;
 
     private string? _saveError;
@@ -423,6 +462,32 @@
             Store.SetSavedRecipes(new List<RecipeSummary>());
         }
 
+        _favoriteRecipesLoadError = false;
+
+        try
+        {
+            using var request = LocalizedApiRequest.Create(
+                HttpMethod.Get,
+                "api/recipes/favorites");
+
+            using var response = await Http.SendAsync(request);
+            response.EnsureSuccessStatusCode();
+
+            var favoriteRecipes = await response.Content
+                .ReadFromJsonAsync<List<RecipeSummary>>();
+
+            Store.SetFavoriteRecipes(
+                favoriteRecipes ?? new List<RecipeSummary>());
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(
+                $"Could not load favorite recipes: {ex.Message}");
+
+            Store.SetFavoriteRecipes(new List<RecipeSummary>());
+            _favoriteRecipesLoadError = true;
+        }
+
         var savedSettings = await Store.LoadSettingsAsync(JS);
 
         if (savedSettings is not null)
@@ -477,7 +542,7 @@
     {
         if (int.TryParse(recipeId, out var id))
         {
-            Navigation.NavigateTo($"/recipes/{id}");
+            Navigation.NavigateTo($"/recipes/{id}?from=profile");
         }
     }
 

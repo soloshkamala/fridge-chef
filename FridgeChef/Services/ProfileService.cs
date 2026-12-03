@@ -22,16 +22,19 @@ namespace FridgeChef.Services
 
         public List<RecipeSummary> SavedRecipes { get; } = new();
 
+        public List<RecipeSummary> FavoriteRecipes { get; } = new();
+
         public ProfileViewState State =>
             IsLoading ? ProfileViewState.Loading :
             ErrorMessage != null ? ProfileViewState.Error :
-            SavedRecipes.Count == 0 ? ProfileViewState.Empty :
+            SavedRecipes.Count == 0 && FavoriteRecipes.Count == 0 ? ProfileViewState.Empty :
             ProfileViewState.Data;
 
         public async Task LoadAsync()
         {
             IsLoading = true;
             ErrorMessage = null;
+            FavoriteRecipes.Clear();
             SavedRecipes.Clear();
 
             try
@@ -80,6 +83,20 @@ namespace FridgeChef.Services
             if (User is not null)
             {
                 User = User with { SavedCount = recipes.Count };
+            }
+        }
+
+        public void SetFavoriteRecipes(IReadOnlyList<RecipeSummary> recipes)
+        {
+            FavoriteRecipes.Clear();
+            FavoriteRecipes.AddRange(recipes);
+
+            if (User is not null)
+            {
+                User = User with
+                {
+                    FavoriteCatalogs = recipes.Count
+                };
             }
         }
 

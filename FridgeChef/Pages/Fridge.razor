@@ -1,4 +1,4 @@
-﻿@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Authorization
 @attribute [Authorize]
 @page "/fridge"
 
@@ -157,7 +157,7 @@
                         else
                         {
                             <div class="recipes-grid"
-                                 style="display:grid;grid-template-columns:repeat(auto-fill, 220px);gap:24px;margin-top:24px;justify-content:start;">
+                                 style="display:grid;grid-template-columns:repeat(auto-fill, 220px);gap:24px;margin-top:24px;justify-content:start;align-items:start;">
 
                                 @foreach (var recommendation in recommendedRecipes)
                                 {
@@ -175,8 +175,40 @@
                                                                                                             recommendation.Recipe.ImageUrl,
                                                                                                             recommendation.Recipe.CookingTime,
                                                                                                             recommendation.Recipe.Calories
-                                                                                                        ))" />
-                    </div>
+                                                                                                        ))"
+>
+    <RecommendationContent>
+<div style="font-size:13px;line-height:1.5;overflow-wrap:anywhere;">
+    <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+        <strong>@(IsEnglish ? "Match" : "Відповідність")</strong>
+        <strong>@(recommendation.MatchPercentage.ToString("0.##"))%</strong>
+    </div>
+
+    <MudProgressLinear
+        Value="@((double)recommendation.MatchPercentage)"
+        Color="Color.Success"
+        Rounded="true" />
+
+    @if (recommendation.AvailableIngredients.Count > 0)
+    {
+        <p style="margin-top:10px;color:#388E3C;">
+            <strong>@(IsEnglish ? "Available:" : "Є в холодильнику:")</strong>
+            @string.Join(", ", recommendation.AvailableIngredients)
+        </p>
+    }
+
+    @if (recommendation.MissingIngredients.Count > 0)
+    {
+        <p style="margin-top:8px;color:#E65100;">
+            <strong>@(IsEnglish ? "Missing:" : "Не вистачає:")</strong>
+            @string.Join(", ", recommendation.MissingIngredients)
+        </p>
+    }
+</div>
+                    
+    </RecommendationContent>
+</RecipeCard>
+</div>
                                         }
                             </div>
                         }
@@ -201,6 +233,10 @@
 </div>
 
 @code {
+    private bool IsEnglish =>
+        System.Globalization.CultureInfo.CurrentUICulture
+            .TwoLetterISOLanguageName == "en";
+
     private string searchText = "";
 
     private bool isDialogOpen = false;

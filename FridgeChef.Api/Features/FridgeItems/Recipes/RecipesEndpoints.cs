@@ -15,6 +15,7 @@ public static class RecipesEndpoints
         GetRecipeByIdEndpoint.Map(group);
         RecipeCollectionEndpoint.Map(group);
         GetSavedRecipesEndpoint.Map(group);
+        GetFavoriteRecipesEndpoint.Map(group);
 
         return group;
     }

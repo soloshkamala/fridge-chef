@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
 	<resheader name="resmimetype">
 		<value>text/microsoft-resx</value>
@@ -59,7 +59,7 @@
   <value>Зареєстровано</value>
 </data>
 	<data name="FavoriteCatalogs" xml:space="preserve">
-  <value>Улюблені каталоги</value>
+  <value>Улюблені рецепти</value>
 </data>
 	<data name="UserAvatar" xml:space="preserve">
   <value>Аватар користувача</value>
@@ -96,4 +96,13 @@
   <value>Редагувати налаштування</value>
 </data>
 
+  <data name="NoFavoriteRecipes" xml:space="preserve">
+    <value>У вас поки немає улюблених рецептів</value>
+  </data>
+  <data name="AddFavoriteRecipesHint" xml:space="preserve">
+    <value>Додавайте рецепти до улюблених, щоб швидко знаходити їх тут.</value>
+  </data>
+  <data name="FavoriteRecipesLoadError" xml:space="preserve">
+    <value>Не вдалося завантажити улюблені рецепти.</value>
+  </data>
 </root>

@@ -1,9 +1,9 @@
-﻿@using FridgeChef.Models
+@using FridgeChef.Models
 @using Microsoft.Extensions.Localization
 
 @inject IStringLocalizer<FridgeChef.Resources.ProfileResource> L
 
-<MudCard Class="recipe-card" Elevation="0">
+<MudCard Class="@(RecommendationContent is null ? "recipe-card" : "recipe-card recommendation-card")" Elevation="0">
 
     <div class="recipe-image">
 
@@ -54,6 +54,13 @@
             </MudChip>
 
         </div>
+
+            @if (RecommendationContent is not null)
+        {
+            <div class="recipe-recommendation">
+                @RecommendationContent
+            </div>
+        }
 
     </MudCardContent>
 
@@ -119,9 +126,21 @@
         background-color: #f3f3f3;
         color: #555;
     }
+    .recipe-card.recommendation-card {
+        height: auto;
+    }
+
+    .recipe-recommendation {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid #eee8e2;
+    }
 </style>
 
 @code {
+    [Parameter]
+    public Microsoft.AspNetCore.Components.RenderFragment? RecommendationContent { get; set; }
+
     [Parameter, EditorRequired]
     public RecipeSummary Recipe { get; set; } = default!;
 
